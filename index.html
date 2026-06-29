@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SEVENTEEN 💎 KKT</title>
+<style>
+    /* 核心样式：仿 KakaoTalk 界面 */
+    body { 
+        margin: 0; 
+        padding: 0; 
+        font-family: -apple-system, Helvetica, sans-serif; 
+        background-color: #b2c7d9; /* KKT 经典蓝灰背景 */
+        display: flex; 
+        flex-direction: column; 
+        height: 100vh; 
+    }
+    #header {
+        background: #b2c7d9;
+        color: #1a1a1a;
+        text-align: center;
+        padding: 15px;
+        font-weight: bold;
+        font-size: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        z-index: 10;
+    }
+    #chat-box { 
+        flex: 1; 
+        overflow-y: auto; 
+        padding: 15px; 
+        display: flex; 
+        flex-direction: column; 
+        gap: 12px; 
+    }
+    .msg-wrapper { display: flex; flex-direction: column; max-width: 85%; }
+    .msg-left { align-self: flex-start; }
+    .msg-right { align-self: flex-end; align-items: flex-end; }
+    
+    .msg-content { display: flex; }
+    .msg-right .msg-content { flex-direction: row-reverse; }
+    
+    .avatar { 
+        width: 38px; height: 38px; 
+        border-radius: 14px; 
+        background: #fff; 
+        display: flex; align-items: center; justify-content: center; 
+        font-size: 22px; 
+        margin: 0 8px; 
+        flex-shrink: 0;
+    }    .name { font-size: 12px; color: #4a4a4a; margin-bottom: 4px; margin-left: 54px; }
+    .msg-right .name { display: none; } /* 自己发的消息不显示名字 */
+    
+    .bubble { 
+        padding: 10px 14px; 
+        border-radius: 14px; 
+        font-size: 15px; 
+        line-height: 1.4; 
+        word-wrap: break-word; 
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .msg-left .bubble { 
+        background-color: #ffffff; 
+        border-top-left-radius: 4px; 
+    }
+    .msg-right .bubble { 
+        background-color: #fee500; /* KKT 经典黄色气泡 */
+        border-top-right-radius: 4px; 
+    }
+    
+    .system-msg { 
+        align-self: center; 
+        background: rgba(0,0,0,0.15); 
+        color: white; 
+        padding: 6px 14px; 
+        border-radius: 20px; 
+        font-size: 12px; 
+        margin: 10px 0; 
+    }
+    
+    #input-area { 
+        display: flex; 
+        background: #fff; 
+        padding: 10px 15px; 
+        padding-bottom: 25px; /* 适配手机底部安全区 */
+    }
+    #input-box { 
+        flex: 1; 
+        border: none; 
+        background: #f0f0f0; 
+        border-radius: 20px; 
+        padding: 10px 15px; 
+        font-size: 15px; 
+        outline: none;
+    }
+    #send-btn { 
+        background: #fee500; 
+        border: none; 
+        border-radius: 20px; 
+        padding: 0 18px; 
+        margin-left: 10px; 
+        font-weight: bold; 
+        font-size: 14px;
+        color: #333;
+        cursor: pointer; 
+    }
+</style>
+</head>
+<body>
+
+<div id="header">SEVENTEEN 💎 (14)</div>
+<div id="chat-box"></div>
+<div id="input-area">
+    <input type="text" id="input-box" placeholder="输入消息..." autocomplete="off">
+    <button id="send-btn" onclick="sendMessage()">发送</button>
+</div><script>
+    const chatBox = document.getElementById('chat-box');
+    const inputBox = document.getElementById('input-box');
+
+    // 核心数据库
+    const characters = {
+        "S_COUPS": { name: "S.COUPS", emoji: "🍒", say: ["大家集合。", "今天辛苦了。", "注意安全。", "别迟到。"] },
+        "JEONGHAN": { name: "JEONGHAN", emoji: "👼", say: ["我想到一个办法🙂", "相信我。", "哈哈。", "一起运动吗？"] },
+        "JOSHUA": { name: "JOSHUA", emoji: "🦌", say: ["Good morning.", "Everyone okay?", "Take care.", "今天也很好。"] },
+        "JUN": { name: "JUN", emoji: "😺", say: ["哈哈哈哈。", "这个谐音梗。", "我要拍电影。", "今天吃鱼。"] },
+        "HOSHI": { name: "HOSHI", emoji: "🐯", say: ["虎浪嘿🐯", "我是老虎。", "练舞！！", "Going！！"] },
+        "WONWOO": { name: "WONWOO", emoji: "🦊", say: ["不是。", "游戏吗。", "嗯。", "今天上线。"] },
+        "WOOZI": { name: "WOOZI", emoji: "🐱", say: ["录音。", "在宇宙工厂。", "不去。", "..."] },
+        "THE8": { name: "THE8", emoji: "🍵", say: ["喝茶。", "早点睡。", "保持健康。", "心静自然凉。"] },
+        "MINGYU": { name: "MINGYU", emoji: "🐶", say: ["我请客。", "开心一点😊", "没关系。", "我们一起。"] },
+        "DK": { name: "DK", emoji: "🍊", say: ["有人吗🥺", "哈哈哈哈哈哈", "今天真的好开心。", "我想大家了。"] },
+        "SEUNGKWAN": { name: "SEUNGKWAN", emoji: "🍊", say: ["哈哈哈哈。", "大家今天怎么样。", "我要笑死了。", "今天有点感性。"] },
+        "VERNON": { name: "VERNON", emoji: "🐻‍❄️", say: ["想吃饭的去8楼。", "想吃饭的去8楼。", "今天云很好。", "嗯。"] },
+        "DINO": { name: "DINO", emoji: "🦖", say: ["铁人大叔来了。", "哥！！", "今天谁请客。", "我想吃烤肉。"] }
+    };
+    
+    const members = Object.keys(characters);
+
+    // 界面渲染函数
+    function addSystemMsg(text) {
+        const div = document.createElement('div');
+        div.className = 'system-msg';
+        div.innerText = text;
+        chatBox.appendChild(div);
+        scrollToBottom();
+    }
+
+    function addMemberMsg(id, text) {
+        const char = characters[id];
+        const html = `
+            <div class="msg-wrapper msg-left">
+                <div class="name">${char.name}</div>
+                <div class="msg-content">
+                    <div class="avatar">${char.emoji}</div>
+                    <div class="bubble">${text}</div>
+                </div>
+            </div>
+        `;
+        chatBox.insertAdjacentHTML('beforeend', html);
+        scrollToBottom();
+    }
+
+    function addPlayerMsg(text) {
+        const html = `
+            <div class="msg-wrapper msg-right">
+                <div class="msg-content">
+                    <div class="bubble">${text}</div>
+                </div>
+            </div>
+        `;
+        chatBox.insertAdjacentHTML('beforeend', html);
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }    // 交互逻辑
+    function sendMessage() {
+        const text = inputBox.value.trim();
+        if (text === "") return;
+        
+        addPlayerMsg(text);
+        inputBox.value = "";
+
+        setTimeout(() => {
+            let triggered = false;
+            if (text.includes("累") || text.includes("难过")) {
+                addMemberMsg("MINGYU", "没关系，我们都在。");
+                setTimeout(() => addMemberMsg("DK", "抱抱🥺"), 800);
+                triggered = true;
+            } else if (text.includes("吃") || text.includes("饿")) {
+                addMemberMsg("VERNON", "想吃饭的去8楼。");
+                triggered = true;
+            } else if (text.toLowerCase().includes("going")) {
+                addMemberMsg("S_COUPS", "必须带上你。");
+                triggered = true;
+            }
+
+            if (!triggered) {
+                const randomMem = members[Math.floor(Math.random() * members.length)];
+                addMemberMsg(randomMem, characters[randomMem].say[Math.floor(Math.random() * characters[randomMem].say.length)]);
+            }
+        }, 600);
+    }
+
+    // 绑定回车键发送
+    inputBox.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            sendMessage();
+        }
+    });
+
+    // 自动事件引擎
+    function triggerRandomEvent() {
+        const randomMem = members[Math.floor(Math.random() * members.length)];
+        const text = characters[randomMem].say[Math.floor(Math.random() * characters[randomMem].say.length)];
+        addMemberMsg(randomMem, text);
+        
+        // 随机 5 到 12 秒发一条消息
+        setTimeout(triggerRandomEvent, Math.floor(Math.random() * 7000) + 5000);
+    }
+
+    // 初始化
+    window.onload = function() {
+        addSystemMsg("2023 FML ERA - 欢迎回家，次14");
+        setTimeout(triggerRandomEvent, 2000);
+    };
+</script>
+
+</body>
+</html>
